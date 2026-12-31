@@ -72,8 +72,9 @@ enum Shots {
         paint(Scene(age: 1.0, cooling: true, busy: true), "\(out)/cooling.png")
         paint(Scene(desk: "dark", memory: true), "\(out)/dark.png")
         for d in [false, true] {
-            let (c, _) = view(WelcomeView(), dark: d, exact: WelcomeWindow.size)
-            try! NSBitmapImageRep(cgImage: c).representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: "\(out)/welcome\(d ? "-dark" : "").png"))
+            let w = WelcomeWindow().window, v = w.contentView!; w.appearance = NSAppearance(named: d ? .darkAqua : .aqua); v.layoutSubtreeIfNeeded()
+            let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds)!; v.cacheDisplay(in: v.bounds, to: rep); print("welcome", w.frame.size, v.bounds.size)
+            try! NSBitmapImageRep(cgImage: rep.cgImage!).representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: "\(out)/welcome\(d ? "-dark" : "").png"))
         }
     }
     /// Thirteen seconds: a calm desktop, the light and the label, a look at the card, and quitting.

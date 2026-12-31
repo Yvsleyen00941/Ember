@@ -13,7 +13,7 @@ enum Login {
 final class WelcomeWindow: NSObject, NSWindowDelegate {
     private static var shared: WelcomeWindow?
     static let size = CGSize(width: 480, height: 548)
-    private let window: NSWindow
+    let window: NSWindow
     private var fire: Fire?
 
     static func show() {
@@ -25,7 +25,9 @@ final class WelcomeWindow: NSObject, NSWindowDelegate {
         super.init()
         window.titlebarAppearsTransparent = true; window.titleVisibility = .hidden; window.title = "Welcome to Ember"
         window.isMovableByWindowBackground = true; window.isReleasedWhenClosed = false; window.delegate = self
-        window.contentView = NSHostingView(rootView: WelcomeView(show: { [weak self] in self?.play(memory: $0) }, done: { [weak self] in self?.window.close() }))
+        let host = NSHostingView(rootView: WelcomeView(show: { [weak self] in self?.play(memory: $0) }, done: { [weak self] in self?.window.close() }))
+        host.sizingOptions = []; host.safeAreaRegions = []   // the view fills the whole window, also under the title bar
+        window.contentView = host; window.setFrame(CGRect(origin: .zero, size: Self.size), display: false)
         window.center()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { [weak self] in self?.play(memory: false) }
     }
