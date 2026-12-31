@@ -55,10 +55,20 @@ namespace Ember
             tray.MouseClick += (s, e) => { if (e.Button == Forms.MouseButtons.Left) typeof(Forms.NotifyIcon).GetMethod("ShowContextMenu", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.Invoke(tray, null); };
             beat.Tick += (s, e) => Beat(); waiter.Tick += (s, e) => TryNow(); follower.Tick += (s, e) => Follow();
             if (Login.On) Login.On = true;                          // the file may have moved
+            // This PC may be very busy when Ember has something to say: be ready before that, and don't stand at the back of the queue.
+            try { using (var p = System.Diagnostics.Process.GetCurrentProcess()) p.PriorityClass = System.Diagnostics.ProcessPriorityClass.AboveNormal; } catch (Exception) { }
+            WarmUp();
             Beat(); beat.Start();
             if (!Flag("--login") && only == null && !Welcomed) { Welcomed = true; Welcome.Open(); }
             if (Flag("--welcome")) Welcome.Open();
             if (Flag("--menu")) { var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(9) }; t.Tick += (s, e) => { t.Stop(); BuildMenu(); foreach (Forms.ToolStripItem i in menu.Items) Log("menu " + (i is Forms.ToolStripMenuItem m ? m.Text + "  " + m.ShortcutKeyDisplayString : i is Forms.ToolStripSeparator ? "---" : i.Text)); }; t.Start(); }
+        }
+        /// <summary>Opens both windows once, out of sight. The first time costs Windows a lot of work; now that is behind us.</summary>
+        void WarmUp()
+        {
+            var c = new Card(Look.Own) { AppName = "Ember", Opened = true, Number = "0", Unit = "%", Heading = " ", Body = " ", Opacity = 0 }; c.Fill(); c.Show();
+            var s = new Swell(new Box { Left = -9000, Top = -9000, Right = -8600, Bottom = -8700 }, IntPtr.Zero, .5, false, false); s.Show();
+            After(.6, () => { c.Close(); s.End(); Log("ready"); });
         }
         static bool Welcomed
         {
@@ -158,7 +168,7 @@ namespace Ember
             cardKey = key; nearClock = clock; until = DateTime.Now.AddSeconds(seconds); look = "";
             card = new Card(Look.Icon(key)) { Opened = autoOpen || clock }; card.Quit = () => Ask(key); card.Leave = () => { leftAlone[key] = DateTime.Now.AddHours(1); DropCard(); };
             var mine = card; card.SizeChanged += (s, e) => { if (card == mine) MoveCard(); };
-            FillCard(); card.Show(); card.Appear(); Log($"shown {a.Name} {(a.ForMemory ? "memory" : "heat")} home {Home(key) != null}");
+            FillCard(); card.Show(); card.Appear(); until = DateTime.Now.AddSeconds(seconds); Log($"shown {a.Name} {(a.ForMemory ? "memory" : "heat")} home {Home(key) != null}");
             if (light) Rise(a, false);
             Follow();
             if (autoQuit) After(5, () => Ask(key));

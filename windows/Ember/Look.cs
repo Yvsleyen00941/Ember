@@ -75,7 +75,6 @@ namespace Ember
             Content = canvas = new Canvas_(this); Left = -5000; Top = -5000; Width = 10; Height = 10;
             SourceInitialized += (s, e) => { Handle = new WindowInteropHelper(this).Handle; Native.AddStyle(Handle, Native.Transparent | Native.ToolWindow | Native.NoActivate); Follow(r); };
             CompositionTarget.Rendering += Step;
-            clock.Start();
         }
         public static double HeightOf(double window, double level) => Math.Min(window * .2, 120) * (.6 + .4 * level);
         public static double Shape(double t) => Look.Smooth(t / .8) * (1 - Look.Smooth((t - 2.4) / 2));
@@ -90,6 +89,7 @@ namespace Ember
         double drawn = -1;
         void Step(object s, EventArgs e)
         {
+            if (!clock.IsRunning) { if (Handle == IntPtr.Zero) return; clock.Start(); }
             double t = clock.Elapsed.TotalSeconds;
             if (t >= Length || goneAt >= 0 && t > goneAt + .2) { End(); return; }
             if (t - drawn < 1 / 45.0) return;                       // calm movement needs no more
