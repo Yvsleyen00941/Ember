@@ -23,6 +23,7 @@ jobs:
           dotnet build windows/Ember.Tests -c Release -v q -o out/tests; if ($LASTEXITCODE) { exit 1 }
           dotnet build windows/Ember -c Release -v q -o out/ember; if ($LASTEXITCODE) { exit 1 }
           dotnet build windows/Toaster -c Release -v q -o out/toaster; if ($LASTEXITCODE) { exit 1 }
+          Remove-Item out/ember/Ember.exe.config   # the download is the exe alone, so try it that way
           out/tests/Ember.Tests.exe; if ($LASTEXITCODE) { exit 1 }
           Get-ChildItem out/ember | Format-Table Name, Length
       - name: Try it on a made-up browser
