@@ -1,0 +1,41 @@
+# Runs the real app next to a made-up browser, takes pictures, and checks what it logged. Used by the Windows workflow.
+$ErrorActionPreference = 'Stop'
+New-Item -ItemType Directory -Force out/shots | Out-Null
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+Add-Type @"
+using System; using System.Runtime.InteropServices;
+public static class U { [DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern bool SystemParametersInfo(int a, int b, string c, int d); }
+"@
+[U]::SetProcessDPIAware() | Out-Null
+function Shot($n) {
+  $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width, $b.Height; $g = [Drawing.Graphics]::FromImage($i)
+  $g.CopyFromScreen(0, 0, 0, 0, $i.Size, [Drawing.CopyPixelOperation]::SourceCopy -bor [Drawing.CopyPixelOperation]::CaptureBlt); $i.Save("$pwd/out/shots/$n.png"); $g.Dispose(); $i.Dispose()
+}
+# a quiet wallpaper
+$b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $w = New-Object Drawing.Bitmap $b.Width, $b.Height; $g = [Drawing.Graphics]::FromImage($w)
+$br = New-Object Drawing.Drawing2D.LinearGradientBrush((New-Object Drawing.Point 0, 0), (New-Object Drawing.Point $b.Width, $b.Height), [Drawing.Color]::FromArgb(251, 227, 214), [Drawing.Color]::FromArgb(169, 189, 240)); $g.FillRectangle($br, $b); $w.Save("$pwd/out/wall.bmp", [Drawing.Imaging.ImageFormat]::Bmp)
+[U]::SystemParametersInfo(20, 0, "$pwd\out\wall.bmp", 3) | Out-Null
+(New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 1
+Write-Host "screen $($b.Width)x$($b.Height)"
+$log = "$pwd/out/shots/log.txt"; $load = "$pwd/out/load.txt"
+function Ember($more) { Start-Process out/ember/Ember.exe -ArgumentList (@("--fast", "--only=Browser", "--log=$log", "--load=$load") + $more) -PassThru }
+function Say($t) { Add-Content $log "== $t" }
+
+Say 'heat'; Set-Content $load 50
+$t = Start-Process out/toaster/Browser.exe -ArgumentList '3', '0' -PassThru; $e = Ember @('--menu')
+for ($i = 0; $i -lt 40 -and -not (Select-String -Path $log -Pattern 'shown Browser heat' -Quiet); $i++) { Start-Sleep -Milliseconds 250 }
+Start-Sleep -Milliseconds 900; Shot 'heat-1'; Start-Sleep -Milliseconds 700; Shot 'heat-2'; Start-Sleep 5; Shot 'label'
+Start-Sleep 8; Shot 'gone'; $c = (Get-Process -Id $e.Id); Say "cost cpu $($c.CPU) memory $([int]($c.PrivateMemorySize64 / 1MB)) MB"
+Stop-Process $e; Stop-Process $t; Start-Sleep 1
+
+Say 'memory, open, quit'; Set-Content $load 95
+$t = Start-Process out/toaster/Browser.exe -ArgumentList '0', '2200' -PassThru; Start-Sleep 2; $e = Ember @('--open', '--quit-hot')
+for ($i = 0; $i -lt 40 -and -not (Select-String -Path $log -Pattern 'shown Browser memory' -Quiet); $i++) { Start-Sleep -Milliseconds 250 }
+Start-Sleep -Milliseconds 1300; Shot 'memory'; Start-Sleep 3; Shot 'card'; Start-Sleep -Milliseconds 2100; Shot 'cooling'; Start-Sleep 4; Shot 'after'
+Say "browser closed: $($t.HasExited)"; if (-not $t.HasExited) { Stop-Process $t }; Stop-Process $e; Start-Sleep 1
+
+Say 'welcome'; $e = Start-Process out/ember/Ember.exe -ArgumentList '--welcome', "--log=$log" -PassThru; Start-Sleep -Milliseconds 3200; Shot 'welcome'; Start-Sleep 8
+$x = Get-Process -Id $e.Id; $a = $x.CPU; Start-Sleep 12; $x.Refresh(); Say "resting: $([math]::Round(($x.CPU - $a) / 12 * 100, 2))% of one thread, $([int]($x.PrivateMemorySize64 / 1MB)) MB"; Stop-Process $e
+Get-Content $log
+$l = Get-Content $log -Raw
+if ($l -match 'error ' -or $l -notmatch 'shown Browser heat home True' -or $l -notmatch 'shown Browser memory home True' -or $l -notmatch 'browser closed: True') { throw 'Ember did not do what it should' }

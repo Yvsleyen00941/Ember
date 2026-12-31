@@ -1,0 +1,33 @@
+name: Windows
+on:
+  push:
+    paths: ["windows/**", ".github/workflows/windows.yml"]
+  pull_request:
+    paths: ["windows/**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test
+        shell: pwsh
+        run: |
+          dotnet build windows/Ember.Tests -c Release -v q -o out/tests; if ($LASTEXITCODE) { exit 1 }
+          dotnet build windows/Ember -c Release -v q -o out/ember; if ($LASTEXITCODE) { exit 1 }
+          dotnet build windows/Toaster -c Release -v q -o out/toaster; if ($LASTEXITCODE) { exit 1 }
+          out/tests/Ember.Tests.exe; if ($LASTEXITCODE) { exit 1 }
+          Get-ChildItem out/ember | Format-Table Name, Length
+      - name: Try it on a made-up browser
+        shell: powershell
+        run: ./windows/try.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ember-windows
+          path: |
+            out/ember/Ember.exe
+            out/shots

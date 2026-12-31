@@ -1,0 +1,7 @@
+build/
+out/
+bin/
+obj/
+*.xcodeproj
+.DS_Store
+mac/Ember/Info.plist

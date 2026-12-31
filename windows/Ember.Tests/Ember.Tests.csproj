@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net48</TargetFramework><LangVersion>latest</LangVersion><AllowUnsafeBlocks>true</AllowUnsafeBlocks><Prefer32Bit>false</Prefer32Bit></PropertyGroup>
+  <ItemGroup><Compile Include="../Ember/Sampler.cs" /><Compile Include="../Ember/Native.cs" /><Reference Include="System.Drawing" /></ItemGroup>
+</Project>
