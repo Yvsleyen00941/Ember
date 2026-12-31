@@ -31,7 +31,7 @@ namespace Ember
                 app.Run(); me.tray.Visible = false; me.tray.Dispose();
             }
         }
-        static readonly string logFile = Value("--log");
+        static string logFile => Value("--log");
         static void Log(string s) { if (logFile != null) File.AppendAllText(logFile, DateTime.Now.ToString("HH:mm:ss.f ") + s + Environment.NewLine); }
 
         // ---- state

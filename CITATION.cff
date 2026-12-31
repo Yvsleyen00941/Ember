@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use or reference Ember, please cite it as below."
+authors:
+  - family-names: "Vander Sleyen"
+    given-names: "Yorben"
+    website: "https://yorben.me/ember/"
+title: "Ember: shows which app is making your computer hot or short of memory"
+version: 0.1.0
+date-released: 2026-12-31
+license: MIT
+url: "https://github.com/Yvsleyen00941/Ember"
