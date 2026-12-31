@@ -201,12 +201,13 @@ namespace Ember
         const int N = 15;
         static void Paint(byte[] px, int w, int h, double size, double t, Color[] tone, double alive)
         {
-            var d = new double[3 * N * 3]; double[] k3 = { 1, .8, .6 };
+            var d = new double[3 * N * 3]; var weight = new double[3 * N]; double[] k3 = { 1, .8, .6 };
             for (int s = 0; s < 3; s++) for (int i = 0; i < N; i++)
             {
                 double side = i / (double)(N - 1) * 2 - 1, v = t * (.62 + .13 * Math.Sin(i * 2.4)) + i * .618, life = v - Math.Floor(v), k = k3[s] * (.4 + .6 * alive);
                 d[(s * N + i) * 3] = w / 2.0 + size * (.40 * side * (1 - .45 * life) + .055 * Math.Sin(t * 3.2 + i + life * 4) * life);
-                double r = size * .235 * Math.Pow(1 - life, .75) * (.65 + .35 * k); d[(s * N + i) * 3 + 2] = Math.Max(.01, r * r);
+                double r = size * .27 * Math.Pow(1 - life, .75) * (.65 + .35 * k); weight[s * N + i] = Math.Min(1, r / size / .12);   // small drops dissolve instead of becoming specks
+                d[(s * N + i) * 3 + 2] = Math.Max(.01, r * r);
                 d[(s * N + i) * 3 + 1] = h - size * .42 - life * size * (1.28 - .62 * side * side) * k;
             }
             double edge = 5.0 / Math.Max(8, size * .25);
@@ -216,7 +217,7 @@ namespace Ember
                 for (int s = 0; s < 3; s++)
                 {
                     double f = 0;
-                    for (int i = s * N; i < (s + 1) * N; i++) { double dx = x + .5 - d[i * 3], dy = (y + .5 - d[i * 3 + 1]) / 1.25, q = (dx * dx + dy * dy) / d[i * 3 + 2]; if (q < 4) f += (1 - q / 4) * (1 - q / 4) * (1 - q / 4); }
+                    for (int i = s * N; i < (s + 1) * N; i++) { double dx = x + .5 - d[i * 3], dy = (y + .5 - d[i * 3 + 1]) / 1.25, q = (dx * dx + dy * dy) / d[i * 3 + 2]; if (q < 4) f += (1 - q / 4) * (1 - q / 4) * (1 - q / 4) * weight[i]; }
                     if (s == 0) near = f;
                     double a = Look.Smooth((f - .55) / edge + .5); var c = tone[s];
                     R = R * (1 - a) + c.R * a; G = G * (1 - a) + c.G * a; Bl = Bl * (1 - a) + c.B * a; A = A * (1 - a) + a;

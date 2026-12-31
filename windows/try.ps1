@@ -12,8 +12,9 @@ public static class U { [DllImport("user32.dll")] public static extern bool SetP
 [U]::SetProcessDPIAware() | Out-Null
 function Shot($n) {
   $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width, $b.Height; $g = [Drawing.Graphics]::FromImage($i)
-  $g.CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save("$pwd/out/shots/$n.png"); $g.Dispose(); $i.Dispose()
+  $g.CopyFromScreen(0, 0, 0, 0, $i.Size); $g.Dispose(); $script:film += , @($n, $i); Say "picture $n"
 }
+$film = @()   # kept until the end: saving takes too long on a busy machine
 [U]::Set(0x1043, 0, [IntPtr]1, 3) | Out-Null   # this server has animations off; people mostly have them on
 $d = [U]::FindWindow($null, 'System Properties'); if ($d -ne [IntPtr]::Zero) { [U]::PostMessage($d, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null }
 if ($Part -eq 'dark') { $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'; Set-ItemProperty $k AppsUseLightTheme 0; Set-ItemProperty $k SystemUsesLightTheme 0 }
@@ -23,15 +24,16 @@ $br = New-Object Drawing.Drawing2D.LinearGradientBrush((New-Object Drawing.Point
 [U]::SystemParametersInfo(20, 0, "$pwd\out\wall.bmp", 3) | Out-Null
 (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 1
 Write-Host "screen $($b.Width)x$($b.Height)"
-$log = "$pwd/out/shots/log.txt"; $load = "$pwd/out/load.txt"
+$global:log = "$pwd/out/shots/log.txt"; $load = "$pwd/out/load.txt"
 function Ember($more) { Start-Process out/ember/Ember.exe -ArgumentList (@("--fast", "--only=Browser", "--log=$log", "--load=$load") + $more) -PassThru }
-function Say($t) { Add-Content $log "== $t" }
+function Say($t) { Add-Content $log "$(Get-Date -Format HH:mm:ss.f) == $t" }
 
 if ($Part -eq 'heat') {
 Say 'heat'; Set-Content $load 50
 $t = Start-Process out/toaster/Browser.exe -ArgumentList '3', '0' -PassThru; $e = Ember @('--menu')
-for ($i = 0; $i -lt 40 -and -not (Select-String -Path $log -Pattern 'shown Browser heat' -Quiet); $i++) { Start-Sleep -Milliseconds 250 }
-Start-Sleep -Milliseconds 500; Shot 'heat-1'; Start-Sleep -Milliseconds 300; Shot 'heat-2'; Start-Sleep -Milliseconds 300; Shot 'heat-3'; Start-Sleep 5; Shot 'label'
+Shot 'before'
+for ($i = 0; $i -lt 150 -and -not ([IO.File]::ReadAllText($log).Contains('shown Browser heat')); $i++) { Start-Sleep -Milliseconds 60 }
+Start-Sleep -Milliseconds 700; Shot 'heat-1'; Start-Sleep -Milliseconds 400; Shot 'heat-2'; Start-Sleep -Milliseconds 500; Shot 'heat-3'; Start-Sleep 5; Shot 'label'
 Start-Sleep 8; Shot 'gone'; $c = (Get-Process -Id $e.Id); Say "cost cpu $($c.CPU) memory $([int]($c.PrivateMemorySize64 / 1MB)) MB"
 Stop-Process $e; Stop-Process $t; Start-Sleep 1
 }
@@ -52,6 +54,7 @@ $t = Start-Process out/toaster/Browser.exe -ArgumentList '0', '2200' -PassThru; 
 for ($i = 0; $i -lt 40 -and -not (Select-String -Path $log -Pattern 'shown Browser memory' -Quiet); $i++) { Start-Sleep -Milliseconds 250 }
 Start-Sleep -Milliseconds 1300; Shot 'dark'; Stop-Process $e; $e = Start-Process out/ember/Ember.exe -ArgumentList '--welcome', "--log=$log" -PassThru; Start-Sleep -Milliseconds 2600; Shot 'dark-welcome'; Stop-Process $e; Stop-Process $t
 }
+foreach ($f in $film) { $f[1].Save("$pwd/out/shots/$($f[0]).png") }
 Get-Content $log
 $l = Get-Content $log -Raw; $want = @{ heat = 'shown Browser heat home True[\s\S]*gone'; memory = 'shown Browser memory home True[\s\S]*browser closed: True'; welcome = 'resting'; dark = 'shown Browser memory home True' }[$Part]
 if ($l -match 'error ' -or $l -notmatch $want) { throw 'Ember did not do what it should' }
