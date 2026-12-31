@@ -86,14 +86,14 @@ namespace Ember
             Native.Place(Handle, to); Native.Place(Handle, to);   // twice: crossing to a screen with another scale makes WPF resize in between
         }
         public void Vanish() { if (goneAt < 0) goneAt = clock.Elapsed.TotalSeconds; }
-        double drawn = -1;
+        double drawn = -1; public int Frames { get; private set; } public string Story => $"{Frames} frames in {clock.Elapsed.TotalSeconds:0.0} s at {rect.Left},{rect.Bottom} {ActualWidth:0}x{ActualHeight:0}";
         void Step(object s, EventArgs e)
         {
             if (!clock.IsRunning) { if (Handle == IntPtr.Zero) return; clock.Start(); }
             double t = clock.Elapsed.TotalSeconds;
             if (t >= Length || goneAt >= 0 && t > goneAt + .2) { End(); return; }
             if (t - drawn < 1 / 45.0) return;                       // calm movement needs no more
-            drawn = t; canvas.InvalidateVisual();
+            drawn = t; Frames++; canvas.InvalidateVisual();
         }
         public void End() { CompositionTarget.Rendering -= Step; Close(); Ended?.Invoke(); Ended = null; }
 

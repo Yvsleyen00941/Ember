@@ -186,7 +186,7 @@ namespace Ember
         {
             var w = Home(a.Key); if (w == null || !System.Windows.SystemParameters.ClientAreaAnimation || swell != null && !cooling) return;
             swell?.End();
-            var s = swell = new Swell(w.Rect, w.Handle, a.Level, a.ForMemory, cooling); s.Ended += () => { if (swell == s) swell = null; look = ""; };
+            var s = swell = new Swell(w.Rect, w.Handle, a.Level, a.ForMemory, cooling); s.Ended += () => { Log("light: " + s.Story); if (swell == s) swell = null; look = ""; };
             s.Show(); look = "";
         }
 
@@ -200,7 +200,7 @@ namespace Ember
             if (!alive || DateTime.Now > until && !asked.ContainsKey(key)) { if (!alive) swell?.Vanish(); DropCard(); return; }
 
             var home = Home(key); home_ = home;
-            if (swell != null) { if (home != null && home.Handle == swell.Target) swell.Follow(home.Rect); else swell.Vanish(); }
+            if (swell != null) { if (home != null && home.Handle == swell.Target) swell.Follow(home.Rect); else { Log("window gone from sight"); swell.Vanish(); } }
             MoveCard();
             var now = home == null ? "clock" : $"{home.Handle} {home.Rect.Left} {home.Rect.Top} {home.Rect.Right} {home.Rect.Bottom} {Native.GetWindow(home.Handle, 3)}";
             if (now != look)

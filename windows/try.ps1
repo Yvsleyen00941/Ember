@@ -31,7 +31,7 @@ if ($Part -eq 'heat') {
 Say 'heat'; Set-Content $load 50
 $t = Start-Process out/toaster/Browser.exe -ArgumentList '3', '0' -PassThru; $e = Ember @('--menu')
 for ($i = 0; $i -lt 40 -and -not (Select-String -Path $log -Pattern 'shown Browser heat' -Quiet); $i++) { Start-Sleep -Milliseconds 250 }
-Start-Sleep -Milliseconds 900; Shot 'heat-1'; Start-Sleep -Milliseconds 700; Shot 'heat-2'; Start-Sleep 5; Shot 'label'
+Start-Sleep -Milliseconds 500; Shot 'heat-1'; Start-Sleep -Milliseconds 300; Shot 'heat-2'; Start-Sleep -Milliseconds 300; Shot 'heat-3'; Start-Sleep 5; Shot 'label'
 Start-Sleep 8; Shot 'gone'; $c = (Get-Process -Id $e.Id); Say "cost cpu $($c.CPU) memory $([int]($c.PrivateMemorySize64 / 1MB)) MB"
 Stop-Process $e; Stop-Process $t; Start-Sleep 1
 }
