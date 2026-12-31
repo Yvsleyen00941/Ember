@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [heat, memory, welcome]
+        part: [heat, memory, welcome, dark]
     steps:
       - uses: actions/checkout@v4
       - name: Build and test

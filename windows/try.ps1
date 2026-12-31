@@ -6,13 +6,17 @@ New-Item -ItemType Directory -Force out/shots | Out-Null
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 Add-Type @"
 using System; using System.Runtime.InteropServices;
-public static class U { [DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern bool SystemParametersInfo(int a, int b, string c, int d); }
+public static class U { [DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern bool SystemParametersInfo(int a, int b, string c, int d);
+  [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW")] public static extern bool Set(int a, int b, IntPtr c, int d); [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t); [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, int m, IntPtr w, IntPtr l); }
 "@
 [U]::SetProcessDPIAware() | Out-Null
 function Shot($n) {
   $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width, $b.Height; $g = [Drawing.Graphics]::FromImage($i)
   $g.CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save("$pwd/out/shots/$n.png"); $g.Dispose(); $i.Dispose()
 }
+[U]::Set(0x1043, 0, [IntPtr]1, 3) | Out-Null   # this server has animations off; people mostly have them on
+$d = [U]::FindWindow($null, 'System Properties'); if ($d -ne [IntPtr]::Zero) { [U]::PostMessage($d, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null }
+if ($Part -eq 'dark') { $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'; Set-ItemProperty $k AppsUseLightTheme 0; Set-ItemProperty $k SystemUsesLightTheme 0 }
 # a quiet wallpaper
 $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $w = New-Object Drawing.Bitmap $b.Width, $b.Height; $g = [Drawing.Graphics]::FromImage($w)
 $br = New-Object Drawing.Drawing2D.LinearGradientBrush((New-Object Drawing.Point 0, 0), (New-Object Drawing.Point $b.Width, $b.Height), [Drawing.Color]::FromArgb(251, 227, 214), [Drawing.Color]::FromArgb(169, 189, 240)); $g.FillRectangle($br, $b); $w.Save("$pwd/out/wall.bmp", [Drawing.Imaging.ImageFormat]::Bmp)
@@ -42,6 +46,12 @@ if ($Part -eq 'welcome') {
 Say 'welcome'; $e = Start-Process out/ember/Ember.exe -ArgumentList '--welcome', "--log=$log" -PassThru; Start-Sleep -Milliseconds 3200; Shot 'welcome'; Start-Sleep 8
 $x = Get-Process -Id $e.Id; $a = $x.CPU; Start-Sleep 12; $x.Refresh(); Say "resting: $([math]::Round(($x.CPU - $a) / 12 * 100, 2))% of one thread, $([int]($x.PrivateMemorySize64 / 1MB)) MB"; Stop-Process $e
 }
+if ($Part -eq 'dark') {
+Say 'dark, memory'; Set-Content $load 95
+$t = Start-Process out/toaster/Browser.exe -ArgumentList '0', '2200' -PassThru; Start-Sleep 2; $e = Ember @('--open')
+for ($i = 0; $i -lt 40 -and -not (Select-String -Path $log -Pattern 'shown Browser memory' -Quiet); $i++) { Start-Sleep -Milliseconds 250 }
+Start-Sleep -Milliseconds 1300; Shot 'dark'; Stop-Process $e; $e = Start-Process out/ember/Ember.exe -ArgumentList '--welcome', "--log=$log" -PassThru; Start-Sleep -Milliseconds 2600; Shot 'dark-welcome'; Stop-Process $e; Stop-Process $t
+}
 Get-Content $log
-$l = Get-Content $log -Raw; $want = @{ heat = 'shown Browser heat home True[\s\S]*gone'; memory = 'shown Browser memory home True[\s\S]*browser closed: True'; welcome = 'resting' }[$Part]
+$l = Get-Content $log -Raw; $want = @{ heat = 'shown Browser heat home True[\s\S]*gone'; memory = 'shown Browser memory home True[\s\S]*browser closed: True'; welcome = 'resting'; dark = 'shown Browser memory home True' }[$Part]
 if ($l -match 'error ' -or $l -notmatch $want) { throw 'Ember did not do what it should' }
