@@ -1,5 +1,5 @@
 # Runs the real app next to a made-up browser, takes pictures, and checks what it logged. Used by the Windows workflow.
-param([string]$Part)
+param([string]$Part, [string]$Family)   # with a family name: the installed Store package instead of the loose exe
 $ErrorActionPreference = 'Stop'
 try { Set-DisplayResolution -Width 1920 -Height 1080 -Force; Start-Sleep 1 } catch { }
 New-Item -ItemType Directory -Force out/shots | Out-Null
@@ -25,7 +25,10 @@ $br = New-Object Drawing.Drawing2D.LinearGradientBrush((New-Object Drawing.Point
 (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 1
 Write-Host "screen $($b.Width)x$($b.Height)"
 $global:log = "$pwd/out/shots/log.txt"; $load = "$pwd/out/load.txt"
-function Ember($more) { Start-Process out/ember/Ember.exe -ArgumentList (@("--fast", "--only=Browser", "--log=$log", "--load=$load") + $more) -PassThru }
+function Ember($more) {
+  if ($Family) { Invoke-CommandInDesktopPackage -PackageFamilyName $Family -AppId Ember -Command Ember.exe -Args ((@("--fast", "--only=Browser", "--log=$log", "--load=$load") + $more) -join ' '); for ($i = 0; $i -lt 50 -and -not ($p = Get-Process Ember -ErrorAction Ignore); $i++) { Start-Sleep -Milliseconds 100 }; return $p }
+  Start-Process out/ember/Ember.exe -ArgumentList (@("--fast", "--only=Browser", "--log=$log", "--load=$load") + $more) -PassThru
+}
 function Say($t) { Add-Content $log "$(Get-Date -Format HH:mm:ss.f) == $t" }
 
 if ($Part -eq 'heat') {

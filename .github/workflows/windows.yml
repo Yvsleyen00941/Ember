@@ -36,3 +36,40 @@ jobs:
           path: |
             out/ember/Ember.exe
             out/shots
+  store:   # the package for the Microsoft Store, next to the loose exe
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the package
+        shell: pwsh
+        env:
+          STORE_IDENTITY_NAME: ${{ vars.STORE_IDENTITY_NAME }}
+          STORE_PUBLISHER: ${{ vars.STORE_PUBLISHER }}
+          STORE_DISPLAY_NAME: ${{ vars.STORE_DISPLAY_NAME }}
+        run: |
+          dotnet build windows/Toaster -c Release -v q -o out/toaster; if ($LASTEXITCODE) { exit 1 }
+          ./windows/Store/pack.ps1
+      - name: Install it and try "Open when Windows starts"
+        shell: powershell
+        run: ./windows/Store/try.ps1
+      - name: Try it on a made-up browser
+        shell: powershell
+        run: ./windows/try.ps1 -Part memory -Family (Get-Content out/family.txt)
+      - name: Microsoft's own check
+        shell: powershell
+        run: |
+          Get-Process Ember -ErrorAction Ignore | Stop-Process
+          Get-AppxPackage -Name *Ember* | Remove-AppxPackage
+          $kit = "${env:ProgramFiles(x86)}\Windows Kits\10\App Certification Kit\appcert.exe"; if (-not (Test-Path $kit)) { Write-Host 'no certification kit here'; exit 0 }
+          & $kit reset | Out-Null; & $kit test -appxpackagepath "$pwd\out\try.msix" -reportoutputpath "$pwd\out\shots\certification.xml"
+          $r = [xml](Get-Content out/shots/certification.xml); Write-Host "overall $($r.REPORT.OVERALL_RESULT)"
+          $r.SelectNodes('//TEST') | ForEach-Object { Write-Host "$($_.RESULT.InnerText)  $($_.NAME) $(if ($_.RESULT.InnerText -ne 'PASS') { ($_.MESSAGES.MESSAGE.TEXT) -join ' / ' })" }
+          exit 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ember-store
+          path: |
+            out/Ember-Store-*.msix
+            out/shots

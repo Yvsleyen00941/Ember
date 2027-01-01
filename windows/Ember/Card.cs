@@ -153,6 +153,29 @@ namespace Ember
         }
     }
 
+#if STORE
+    /// <summary>In the Store package Windows keeps the list itself, under Settings > Apps > Startup. Off until you switch it on.</summary>
+    public static class Login
+    {
+        static T Wait<T>(Func<System.Threading.Tasks.Task<T>> f) => System.Threading.Tasks.Task.Run(f).GetAwaiter().GetResult();
+        static Windows.ApplicationModel.StartupTask Task_ => Wait(() => Windows.ApplicationModel.StartupTask.GetAsync("EmberStartup").AsTask());
+        static bool Yes(Windows.ApplicationModel.StartupTaskState s) => s == Windows.ApplicationModel.StartupTaskState.Enabled || s == Windows.ApplicationModel.StartupTaskState.EnabledByPolicy;
+        public static bool On
+        {
+            get { try { return Yes(Task_.State); } catch (Exception) { return false; } }
+            set
+            {
+                try
+                {
+                    var t = Task_; if (!value) { t.Disable(); return; }
+                    // Switched off in Settings or Task Manager: then only you can switch it on again, there.
+                    if (!Yes(Wait(() => t.RequestEnableAsync().AsTask()))) System.Diagnostics.Process.Start("ms-settings:startupapps");
+                }
+                catch (Exception) { }
+            }
+        }
+    }
+#else
     public static class Login
     {
         const string Key = @"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -163,4 +186,5 @@ namespace Ember
             set { using (var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(Key)) if (value) k.SetValue("Ember", Me); else k.DeleteValue("Ember", false); }
         }
     }
+#endif
 }

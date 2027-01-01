@@ -54,7 +54,9 @@ namespace Ember
             tray.ContextMenuStrip = menu; tray.Text = "Ember"; Mark(0); tray.Visible = true;
             tray.MouseClick += (s, e) => { if (e.Button == Forms.MouseButtons.Left) typeof(Forms.NotifyIcon).GetMethod("ShowContextMenu", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.Invoke(tray, null); };
             beat.Tick += (s, e) => Beat(); waiter.Tick += (s, e) => TryNow(); follower.Tick += (s, e) => Follow();
+#if !STORE
             if (Login.On) Login.On = true;                          // the file may have moved
+#endif
             // This PC may be very busy when Ember has something to say: be ready before that, and don't stand at the back of the queue.
             try { using (var p = System.Diagnostics.Process.GetCurrentProcess()) p.PriorityClass = System.Diagnostics.ProcessPriorityClass.AboveNormal; } catch (Exception) { }
             WarmUp();
