@@ -7,7 +7,7 @@ Add-Type 'using System; using System.Runtime.InteropServices; public static clas
 $msix = Get-Item out/Ember-Store-v*.msix; $manifest = [xml](Get-Content out/pack/AppxManifest.xml); $id = $manifest.Package.Identity
 $kit = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\signtool.exe" | Sort-Object { [version]$_.Directory.Parent.Name } | Select-Object -Last 1 -ExpandProperty FullName
 $cert = New-SelfSignedCertificate -Type Custom -Subject $id.Publisher -KeyUsage DigitalSignature -CertStoreLocation Cert:\CurrentUser\My -TextExtension '2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}'
-Export-Certificate $cert -FilePath out/try.cer | Out-Null; Import-Certificate out/try.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+Export-Certificate -Cert $cert -FilePath out/try.cer | Out-Null; Import-Certificate out/try.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
 Copy-Item $msix out/try.msix; & $kit sign /fd SHA256 /sha1 $cert.Thumbprint out/try.msix; if ($LASTEXITCODE) { exit 1 }
 Add-AppxPackage out/try.msix; $pkg = Get-AppxPackage $id.Name; Write-Host "installed $($pkg.PackageFullName), $($pkg.Status)"
 
