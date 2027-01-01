@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 $name = if ($env:STORE_IDENTITY_NAME) { $env:STORE_IDENTITY_NAME } else { 'Ember.TestBuild' }
 $publisher = if ($env:STORE_PUBLISHER) { $env:STORE_PUBLISHER } else { 'CN=EmberTestBuild' }
 $display = if ($env:STORE_DISPLAY_NAME) { $env:STORE_DISPLAY_NAME } else { 'Ember' }
-$version = ([xml](Get-Content windows/Ember/Ember.csproj)).Project.PropertyGroup.Version
+$version = ([xml](Get-Content windows/Ember/Ember.csproj)).SelectSingleNode("//Version").InnerText
 $kit = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\makeappx.exe" | Sort-Object { [version]$_.Directory.Parent.Name } | Select-Object -Last 1 -ExpandProperty DirectoryName
 Write-Host "tools $kit"
 Remove-Item -Recurse -Force out/store, out/pack -ErrorAction Ignore; New-Item -ItemType Directory -Force out/pack | Out-Null
