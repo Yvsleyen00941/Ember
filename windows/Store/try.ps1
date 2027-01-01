@@ -31,10 +31,11 @@ Is ([bool]$e.Path.StartsWith($pkg.InstallLocation)) True 'runs from the package'
 Is (Checked) 'Off' 'the box is off at first'
 Click; Is (Task) 'on' 'Windows knows it after a click'; Is (Checked) 'On' 'and the box shows it'; Shot 'store-on'
 Is (RunKey) False 'nothing in the Run key'
-Stop-Process $e; Start-Sleep 1; Open; 
+Click; Is (Task) 'off' 'a second click switches it off'; Click; Is (Task) 'on' 'and a third on again'
+Stop-Process $e; Start-Sleep 1; Open
 if (-not (Box)) { Open }   # the welcome only comes by itself the first time; opening Ember twice shows it again
 Is (Checked) 'On' 'still on after a restart'
-Click; Is (Task) 'off' 'and off again'; Is (Checked) 'Off' 'the box too'
+Shot 'store-before'; Click; Shot 'store-off'; Is (Task) 'off' 'and off again'; Is (Checked) 'Off' 'the box too'
 Get-Process Ember | Stop-Process; Start-Sleep 1
 if ($failed) { throw "$failed failed" }
 Set-Content out/family.txt $pkg.PackageFamilyName
