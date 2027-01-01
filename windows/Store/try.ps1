@@ -22,7 +22,7 @@ function Box {
 }
 function Checked { (Box).GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState }
 function Click { $r = (Box).Current.BoundingRectangle; [M]::SetCursorPos([int]($r.X + 8), [int]($r.Y + $r.Height / 2)) | Out-Null; Start-Sleep -Milliseconds 200; [M]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); [M]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero); Start-Sleep 3 }
-function Open { Start-Process "shell:AppsFolder\$($pkg.PackageFamilyName)!Ember"; for ($i = 0; $i -lt 60 -and -not (Box); $i++) { Start-Sleep -Milliseconds 500 }; Start-Sleep 2 }
+function Open { (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 1; Start-Process "shell:AppsFolder\$($pkg.PackageFamilyName)!Ember"; for ($i = 0; $i -lt 60 -and -not (Box); $i++) { Start-Sleep -Milliseconds 500 }; Start-Sleep 2 }
 function Shot($n) { New-Item -ItemType Directory -Force out/shots | Out-Null; $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width, $b.Height; $g = [Drawing.Graphics]::FromImage($i); $g.CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save("$pwd/out/shots/$n.png") }
 
 Is (Task) 'off' 'off after installing'
@@ -35,7 +35,7 @@ Click; Is (Task) 'off' 'a second click switches it off'; Click; Is (Task) 'on' '
 Stop-Process $e; Start-Sleep 1; Open
 if (-not (Box)) { Open }   # the welcome only comes by itself the first time; opening Ember twice shows it again
 Is (Checked) 'On' 'still on after a restart'
-Shot 'store-before'; Click; Shot 'store-off'; Is (Task) 'off' 'and off again'; Is (Checked) 'Off' 'the box too'
+Click; Is (Task) 'off' 'and off again'; Is (Checked) 'Off' 'the box too'
 Get-Process Ember | Stop-Process; Start-Sleep 1
 if ($failed) { throw "$failed failed" }
 Set-Content out/family.txt $pkg.PackageFamilyName
