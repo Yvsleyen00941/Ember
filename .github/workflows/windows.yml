@@ -38,7 +38,7 @@ jobs:
             out/shots
   store:   # the package for the Microsoft Store, next to the loose exe
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Build the package
@@ -51,12 +51,16 @@ jobs:
           dotnet build windows/Toaster -c Release -v q -o out/toaster; if ($LASTEXITCODE) { exit 1 }
           ./windows/Store/pack.ps1
       - name: Install it and try "Open when Windows starts"
+        timeout-minutes: 3
         shell: powershell
         run: ./windows/Store/try.ps1
       - name: Try it on a made-up browser
+        timeout-minutes: 3
         shell: powershell
         run: ./windows/try.ps1 -Part memory -Family (Get-Content out/family.txt)
       - name: Microsoft's own check
+        if: ${{ !cancelled() }}
+        timeout-minutes: 8
         shell: powershell
         run: |
           Get-Process Ember -ErrorAction Ignore | Stop-Process

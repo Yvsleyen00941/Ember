@@ -9,6 +9,11 @@ using System; using System.Runtime.InteropServices;
 public static class U { [DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern bool SystemParametersInfo(int a, int b, string c, int d);
   [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW")] public static extern bool Set(int a, int b, IntPtr c, int d); [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t); [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, int m, IntPtr w, IntPtr l); }
 "@
+if ($Family) { Add-Type @"
+using System; using System.Runtime.InteropServices;
+[ComImport, Guid("2e941141-7f97-4756-ba1d-9decde894a3d"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IStart { [PreserveSig] int ActivateApplication([MarshalAs(UnmanagedType.LPWStr)] string app, [MarshalAs(UnmanagedType.LPWStr)] string arguments, int options, out int pid); }
+public static class Start { public static int App(string app, string arguments) { var s = (IStart)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C"))); int pid; Marshal.ThrowExceptionForHR(s.ActivateApplication(app, arguments, 0, out pid)); return pid; } }
+"@ }   # the way the Start menu opens an installed app
 [U]::SetProcessDPIAware() | Out-Null
 function Shot($n) {
   $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width, $b.Height; $g = [Drawing.Graphics]::FromImage($i)
@@ -26,7 +31,7 @@ $br = New-Object Drawing.Drawing2D.LinearGradientBrush((New-Object Drawing.Point
 Write-Host "screen $($b.Width)x$($b.Height)"
 $global:log = "$pwd/out/shots/log.txt"; $load = "$pwd/out/load.txt"
 function Ember($more) {
-  if ($Family) { Invoke-CommandInDesktopPackage -PackageFamilyName $Family -AppId Ember -Command Ember.exe -Args ((@("--fast", "--only=Browser", "--log=$log", "--load=$load") + $more) -join ' '); for ($i = 0; $i -lt 50 -and -not ($p = Get-Process Ember -ErrorAction Ignore); $i++) { Start-Sleep -Milliseconds 100 }; return $p }
+  if ($Family) { return Get-Process -Id ([Start]::App("$Family!Ember", ((@("--fast", "--only=Browser", "--log=$log", "--load=$load") + $more) -join ' '))) }
   Start-Process out/ember/Ember.exe -ArgumentList (@("--fast", "--only=Browser", "--log=$log", "--load=$load") + $more) -PassThru
 }
 function Say($t) { Add-Content $log "$(Get-Date -Format HH:mm:ss.f) == $t" }
